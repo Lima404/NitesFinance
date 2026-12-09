@@ -155,3 +155,55 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# ===== MazyOS =====
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Claude Code (sessões locais, não devem ir pro repo)
+.claude/projects/
+.claude/sessions/
+.claude/shell-snapshots/
+.claude/telemetry/
+.claude/file-history/
+.claude/backups/
+
+# Arquivos temporários
+*.tmp
+
+# Drop zone do usuário (só o README vai versionado)
+dados/*
+!dados/README.md
+
+# Chaves e credenciais: nunca vão pro repositório
+!.env.exemplo
+.mcp.json
+.claude/settings.local.json
+*credentials*.json
+*service-account*.json
+secrets.json
+*.pem
+*.key
+id_rsa*
+.npmrc
+.netrc
+
+# Dados de terceiros e bancos locais
+saidas/prospeccao/
+*.sqlite
+*.sqlite3
+
+# ===== Vite / Vue =====
+dist-ssr
+*.local
+__screenshots__/
+*.timestamp-*-*.mjs
+
+# Vercel (vínculo local com o projeto)
+.vercel

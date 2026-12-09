@@ -1,0 +1,181 @@
+-- Teste das regras de acesso (RLS) do NitesFinance.
+--
+-- Simula três pessoas: A cria a casa, B é convidada, C é alguém de fora que conseguiu logar.
+-- No fim, confere a regra de que só cria conta quem tem convite pendente.
+-- Tudo roda dentro de uma transação e é desfeito no final: o "raise exception" da última
+-- linha cancela tudo, inclusive os usuários de teste. O resultado aparece na mensagem de erro.
+-- Rodar no SQL Editor do Supabase (ou pelo conector), com o papel padrão (postgres).
+
+do $$
+declare
+  a uuid := gen_random_uuid();
+  b uuid := gen_random_uuid();
+  c uuid := gen_random_uuid();
+  h uuid; h2 uuid; hc uuid; cat_a uuid; acc_a uuid; imp_a uuid;
+  t1 uuid; t2 uuid; rule uuid;
+  n int;
+  v text;
+  r text := '';
+begin
+  insert into auth.users (id, email, email_confirmed_at, aud, role, raw_user_meta_data) values
+    (a, 'a@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa A"}'),
+    (b, 'b@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa B"}'),
+    (c, 'c@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa C"}');
+
+  execute 'set local role authenticated';
+
+  -- A cria a casa, uma conta, movimentações e convida B
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  h := public.create_household('Casa de teste');
+  select count(*) into n from public.categories;
+  r := r || format(E'1. A criou a casa com %s categorias padrão\n', n);
+  insert into public.accounts (household_id, name, type) values (h, 'Conta teste', 'checking') returning id into acc_a;
+  select id into cat_a from public.categories where kind = 'expense' and name = 'Mercado';
+  insert into public.transactions (household_id, kind, amount, occurred_on, description, category_id, account_id)
+    values (h, 'expense', 412.35, '2026-12-07', 'Mercado', cat_a, acc_a);
+  insert into public.transactions (household_id, kind, amount, occurred_on, description)
+    values (h, 'income', 3400, '2026-12-05', 'Salário');
+  insert into public.household_invites (household_id, email) values (h, 'b@teste.dev');
+  begin
+    h2 := public.create_household('Segunda casa');
+    r := r || E'2. A criou uma segunda casa: SIM (FALHA)\n';
+  exception when others then
+    r := r || E'2. A tenta criar uma segunda casa: bloqueado\n';
+  end;
+
+  -- C, de fora, não vê nada e não consegue mexer
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.transactions;
+  r := r || format(E'3. C vê movimentações da casa de A: %s\n', n);
+  select count(*) into n from public.households;
+  r := r || format(E'4. C vê casas: %s\n', n);
+  select count(*) into n from public.household_invites;
+  r := r || format(E'5. C vê convites: %s\n', n);
+  r := r || format(E'6. C tenta aceitar convite: %s\n', coalesce(public.accept_household_invite()::text, 'nenhum convite'));
+  begin
+    insert into public.transactions (household_id, kind, amount, occurred_on, description)
+      values (h, 'expense', 1, current_date, 'invasão');
+    r := r || E'7. C inseriu na casa de A: SIM (FALHA)\n';
+  exception when insufficient_privilege then
+    r := r || E'7. C tenta inserir na casa de A: bloqueado\n';
+  end;
+  select count(*) into n from public.monthly_totals(h, '2000-01-01', '2100-01-01');
+  r := r || format(E'7a. C vê somas por mês da casa de A: %s\n', n);
+  select count(*) into n from public.category_totals(h, '2000-01-01', '2100-01-01');
+  r := r || format(E'7b. C vê somas por categoria da casa de A: %s\n', n);
+  begin
+    insert into public.household_invites (household_id, email) values (h, 'c@teste.dev');
+    r := r || E'8. C se convidou pra casa de A: SIM (FALHA)\n';
+  exception when insufficient_privilege then
+    r := r || E'8. C tenta se convidar pra casa de A: bloqueado\n';
+  end;
+  update public.transactions set amount = 1 where household_id = h;
+  get diagnostics n = row_count;
+  r := r || format(E'9. C alterou movimentações de A: %s linhas\n', n);
+  delete from public.transactions where household_id = h;
+  get diagnostics n = row_count;
+  r := r || format(E'10. C apagou movimentações de A: %s linhas\n', n);
+  hc := public.create_household('Casa C');
+  begin
+    insert into public.transactions (household_id, kind, amount, occurred_on, description, category_id)
+      values (hc, 'expense', 1, current_date, 'x', cat_a);
+    r := r || E'11. C usou categoria da casa de A: SIM (FALHA)\n';
+  exception when foreign_key_violation then
+    r := r || E'11. C tenta usar categoria da casa de A na própria casa: bloqueado\n';
+  end;
+
+  -- B aceita o convite e vê os dados da casa
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  h2 := public.accept_household_invite();
+  r := r || format(E'12. B aceitou o convite e entrou na casa certa: %s\n', h2 = h);
+  select count(*) into n from public.transactions;
+  r := r || format(E'13. B vê movimentações da casa: %s\n', n);
+  select count(*) into n from public.household_members;
+  r := r || format(E'14. B vê membros da casa: %s\n', n);
+  select format(E'15. Resumo mensal visto por B: %s mês(es), receitas %s, despesas %s\n',
+                count(*), coalesce(sum(income), 0), coalesce(sum(expense), 0))
+    into v
+    from public.monthly_summary;
+  r := r || v;
+  select format(E'15a. Somas por mês vistas por B (Visão geral): %s mês(es), receitas %s, despesas %s\n',
+                count(*), coalesce(sum(income), 0), coalesce(sum(expense), 0))
+    into v
+    from public.monthly_totals(h, '2000-01-01', '2100-01-01');
+  r := r || v;
+
+  -- Importação: a mesma linha do extrato não entra duas vezes; desfazer apaga as linhas
+  insert into public.imports (household_id, account_id, file_name, file_format)
+    values (h, acc_a, 'extrato.ofx', 'ofx') returning id into imp_a;
+  insert into public.transactions (household_id, kind, amount, occurred_on, description, account_id, source, import_id, external_id)
+    values (h, 'expense', 50, '2026-12-08', 'Padaria', acc_a, 'import', imp_a, 'FITID-1');
+  begin
+    insert into public.transactions (household_id, kind, amount, occurred_on, description, account_id, source, import_id, external_id)
+      values (h, 'expense', 50, '2026-12-08', 'Padaria', acc_a, 'import', imp_a, 'FITID-1');
+    r := r || E'16. Mesma linha do extrato importada duas vezes: SIM (FALHA)\n';
+  exception when unique_violation then
+    r := r || E'16. Mesma linha do extrato importada duas vezes: recusada\n';
+  end;
+  delete from public.imports where id = imp_a;
+  select count(*) into n from public.transactions where import_id is not null;
+  r := r || format(E'17. Depois de desfazer a importação, sobraram %s linhas importadas\n', n);
+
+  -- "Repete todo mês" (B, da casa): grava a movimentação e a recorrente juntas
+  t1 := public.save_transaction(h, null, 'expense', 1200, '2026-11-05', 'Aluguel', cat_a, null, true, null);
+  select recurring_id into rule from public.transactions where id = t1;
+  t2 := public.save_transaction(h, null, 'expense', 1250, '2026-12-06', 'Aluguel', cat_a, null, true, rule);
+  perform public.save_transaction(h, t1, 'expense', 1100, '2026-11-05', 'Aluguel', cat_a, null, true, null);
+  select format(E'17a. Duas ocorrências do aluguel: %s recorrente, valor %s (o do mês mais recente)\n',
+                count(*), max(amount))
+    into v from public.recurring_transactions where household_id = h;
+  r := r || v;
+  perform public.save_transaction(h, t2, 'expense', 1250, '2026-12-06', 'Aluguel', cat_a, null, false, null);
+  select format(E'17b. Desmarcar "Repete todo mês": recorrente ativa=%s\n', active)
+    into v from public.recurring_transactions where id = rule;
+  r := r || v;
+  perform public.import_transactions(acc_a, 'extrato.csv', 'csv', jsonb_build_array(
+    jsonb_build_object('kind','expense','amount',55.9,'occurred_on','2026-11-10','description','NETFLIX.COM','external_id','r1','recurring',true),
+    jsonb_build_object('kind','expense','amount',59.9,'occurred_on','2026-12-10','description','Netflix.com','external_id','r2','recurring',true),
+    jsonb_build_object('kind','transfer','amount',900,'occurred_on','2026-12-12','description','Fatura','external_id','r3','recurring',true)
+  ));
+  select format(E'17c. Importação com dois Netflix marcados: %s recorrente(s) nova(s); transferência ligada: %s\n',
+                (select count(*) from public.recurring_transactions where description ilike 'netflix%'),
+                (select count(*) from public.transactions where kind = 'transfer' and recurring_id is not null))
+    into v;
+  r := r || v;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.recurring_transactions;
+  r := r || format(E'17d. C vê recorrentes da casa: %s\n', n);
+  begin
+    perform public.save_transaction(h, null, 'expense', 1, current_date, 'invasão', null, null, true, rule);
+    r := r || E'17e. C gravou com "Repete todo mês" na casa: SIM (FALHA)\n';
+  exception when insufficient_privilege then
+    r := r || E'17e. C tenta gravar com "Repete todo mês" na casa: bloqueado\n';
+  end;
+  begin
+    perform public.save_transaction(h, t1, 'expense', 1, current_date, 'invasão', null, null, false, null);
+    r := r || E'17f. C editou movimentação da casa: SIM (FALHA)\n';
+  exception when sqlstate 'P0002' then
+    r := r || E'17f. C tenta editar movimentação da casa: não encontrada\n';
+  end;
+
+  -- Conta nova só com convite (função chamada pelo Supabase Auth antes de criar a conta)
+  begin
+    perform public.hook_require_invite('{"user":{"email":"x@teste.dev"}}');
+    r := r || E'18. O app chamou a função do convite: SIM (FALHA)\n';
+  exception when insufficient_privilege then
+    r := r || E'18. O app tenta chamar a função do convite: bloqueado\n';
+  end;
+  execute 'reset role';
+  insert into public.household_invites (household_id, email, invited_by) values (h, 'd@teste.dev', a);
+  r := r || format(E'19. Conta nova sem convite: %s\n',
+    case when public.hook_require_invite('{"user":{"email":"c@teste.dev"}}') ? 'error'
+         then 'recusada' else 'ACEITA (FALHA)' end);
+  r := r || format(E'20. Conta nova com convite já usado: %s\n',
+    case when public.hook_require_invite('{"user":{"email":"b@teste.dev"}}') ? 'error'
+         then 'recusada' else 'ACEITA (FALHA)' end);
+  r := r || format(E'21. Conta nova com convite pendente (e-mail com maiúsculas e espaços): %s\n',
+    case when public.hook_require_invite('{"user":{"email":" D@Teste.dev "}}') = '{}'::jsonb
+         then 'aceita' else 'RECUSADA (FALHA)' end);
+
+  raise exception E'RESULTADO DOS TESTES (tudo desfeito):\n%', r;
+end $$;
