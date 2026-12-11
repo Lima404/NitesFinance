@@ -8,6 +8,8 @@ import {
   groupByCategory,
   parseQuantity,
   splitByCart,
+  suggestItems,
+  toItemName,
   validateItemDraft,
   type ShoppingItem,
 } from '../shopping'
@@ -95,18 +97,18 @@ describe('defaultListName', () => {
 describe('buildKnownItems', () => {
   it('fica com o cadastro mais recente de cada nome', () => {
     const index = buildKnownItems([
-      { name: 'Arroz', category: 'Mercearia', unit: 'kg' },
-      { name: 'arroz ', category: 'Outros', unit: 'un' },
+      { name: 'Arroz', category: 'Mercearia', unit: 'kg', quantity: 5 },
+      { name: 'arroz ', category: 'Outros', unit: 'un', quantity: 1 },
     ])
     expect(index.size).toBe(1)
-    expect(index.get('arroz')).toEqual({ name: 'Arroz', category: 'Mercearia', unit: 'kg' })
+    expect(index.get('arroz')).toEqual({ name: 'Arroz', category: 'Mercearia', unit: 'kg', quantity: 5 })
   })
 })
 
 describe('validateItemDraft', () => {
   it('limpa o nome e converte a quantidade', () => {
     const result = validateItemDraft({ name: '  Leite   integral ', quantity: '6', unit: 'l', category: '' })
-    expect(result.value).toEqual({ name: 'Leite integral', quantity: 6, unit: 'l', category: 'Outros' })
+    expect(result.value).toEqual({ name: 'LEITE INTEGRAL', quantity: 6, unit: 'l', category: 'Outros' })
   })
 
   it('aponta nome vazio e quantidade inválida', () => {
@@ -114,5 +116,46 @@ describe('validateItemDraft', () => {
     expect(result.value).toBeNull()
     expect(result.errors.name).not.toBe('')
     expect(result.errors.quantity).not.toBe('')
+  })
+})
+
+describe('toItemName', () => {
+  it('passa tudo pra maiúsculas, com acento e cedilha', () => {
+    expect(toItemName('feijão carioca')).toBe('FEIJÃO CARIOCA')
+    expect(toItemName('maçã 1kg')).toBe('MAÇÃ 1KG')
+  })
+})
+
+describe('suggestItems', () => {
+  const known = [
+    { name: 'MOLHO DE TOMATE', category: 'Mercearia', unit: 'cx' as const, quantity: 2 },
+    { name: 'TOMATE', category: 'Hortifrúti', unit: 'kg' as const, quantity: 1 },
+    { name: 'TOMATE CEREJA', category: 'Hortifrúti', unit: 'pct' as const, quantity: 1 },
+    { name: 'FEIJÃO', category: 'Mercearia', unit: 'kg' as const, quantity: 2 },
+    { name: 'BATATA', category: 'Hortifrúti', unit: 'kg' as const, quantity: 2 },
+  ]
+
+  it('mostra primeiro o que começa com o texto, depois o que contém', () => {
+    expect(suggestItems(known, 'tom').map((i) => i.name)).toEqual([
+      'TOMATE',
+      'TOMATE CEREJA',
+      'MOLHO DE TOMATE',
+    ])
+  })
+
+  it('ignora acentos e maiúsculas', () => {
+    expect(suggestItems(known, 'FEIJAO').map((i) => i.name)).toEqual(['FEIJÃO'])
+  })
+
+  it('não sugere o que já está na lista nem com texto vazio', () => {
+    expect(suggestItems(known, 'tomate', ['tomate']).map((i) => i.name)).toEqual([
+      'TOMATE CEREJA',
+      'MOLHO DE TOMATE',
+    ])
+    expect(suggestItems(known, '  ')).toEqual([])
+  })
+
+  it('respeita o limite', () => {
+    expect(suggestItems(known, 'a', [], 2)).toHaveLength(2)
   })
 })

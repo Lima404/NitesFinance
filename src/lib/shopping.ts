@@ -27,6 +27,8 @@ export interface KnownItem {
   name: string
   category: string
   unit: ShoppingUnit
+  /** Quantidade da última vez que o item foi cadastrado. */
+  quantity: number
 }
 
 /** Seções do mercado, na ordem em que costumam aparecer nos corredores. */
@@ -97,6 +99,11 @@ export function formatQuantityInput(value: number): string {
 /** "2 un", "1,5 kg", "1 L". */
 export function formatQuantity(quantity: number, unit: ShoppingUnit): string {
   return `${quantityFormat.format(quantity)} ${UNIT_SHORT[unit]}`
+}
+
+/** Nome do item como fica gravado: tudo em maiúsculas ("feijão" → "FEIJÃO"). */
+export function toItemName(text: string): string {
+  return text.toLocaleUpperCase('pt-BR')
 }
 
 /** Chave pra comparar nomes de itens ("Arroz " e "arroz" são o mesmo). */
@@ -175,7 +182,7 @@ export function validateItemDraft(draft: ItemDraft): {
   errors: { name: string; quantity: string }
   value: { name: string; quantity: number; unit: ShoppingUnit; category: string } | null
 } {
-  const name = draft.name.trim().replace(/\s+/g, ' ')
+  const name = toItemName(draft.name.trim().replace(/\s+/g, ' '))
   const quantity = parseQuantity(draft.quantity)
   const errors = {
     name: name ? '' : 'Escreva o nome do item.',
@@ -186,4 +193,36 @@ export function validateItemDraft(draft: ItemDraft): {
     errors,
     value: { name: name.slice(0, 80), quantity, unit: draft.unit, category: draft.category || DEFAULT_CATEGORY },
   }
+}
+
+/** Texto pra busca: minúsculas e sem acento ("FEIJÃO" e "feijao" batem). */
+function searchKey(text: string): string {
+  return itemKey(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+/**
+ * Itens já usados que combinam com o que está sendo digitado: primeiro os que começam com o
+ * texto, depois os que têm uma palavra começando com ele, depois os que o contêm.
+ * `exclude` são nomes que não devem aparecer (ex: os que já estão na lista pra pegar).
+ */
+export function suggestItems(
+  known: Iterable<KnownItem>,
+  query: string,
+  exclude: Iterable<string> = [],
+  limit = 6,
+): KnownItem[] {
+  const q = searchKey(query)
+  if (!q) return []
+  const skip = new Set([...exclude].map(itemKey))
+  const ranked: { item: KnownItem; rank: number }[] = []
+  for (const item of known) {
+    if (skip.has(itemKey(item.name))) continue
+    const key = searchKey(item.name)
+    const rank = key.startsWith(q) ? 0 : key.includes(` ${q}`) ? 1 : key.includes(q) ? 2 : -1
+    if (rank !== -1) ranked.push({ item, rank })
+  }
+  return ranked
+    .sort((a, b) => a.rank - b.rank || collator.compare(a.item.name, b.item.name))
+    .slice(0, limit)
+    .map((entry) => entry.item)
 }

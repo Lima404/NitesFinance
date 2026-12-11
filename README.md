@@ -74,7 +74,7 @@ A tela **Feira** guarda as listas do supermercado. Cada lista (ex: uma por mês)
 
 - Tabelas `shopping_lists` e `shopping_items`; lista nova pela função `create_shopping_list`, que pode copiar os itens de outra lista (entram desmarcados).
 - Os itens estão no Realtime do Supabase: o que um marca aparece no celular do outro sem recarregar.
-- Ao digitar um item já usado antes, o app sugere a mesma categoria e unidade. As seções e unidades ficam em `src/lib/shopping.ts`.
+- O nome do item fica sempre em maiúsculas. Enquanto digita, aparecem os itens já cadastrados em qualquer lista (sem diferenciar acento); escolher um completa nome, quantidade, unidade e categoria da última vez. Os que já estão na lista pra pegar não aparecem. Busca e seções ficam em `src/lib/shopping.ts`.
 
 ## Publicar (Vercel)
 

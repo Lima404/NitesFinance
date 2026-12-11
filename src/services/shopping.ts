@@ -174,7 +174,7 @@ export async function deleteShoppingItem(id: string): Promise<void> {
 export async function listKnownItems(householdId: string): Promise<KnownItem[]> {
   const { data, error } = await supabase
     .from('shopping_items')
-    .select('name, category, unit')
+    .select('name, category, unit, quantity')
     .eq('household_id', householdId)
     .order('created_at', { ascending: false })
     .limit(1000)
@@ -183,6 +183,7 @@ export async function listKnownItems(householdId: string): Promise<KnownItem[]> 
     name: row.name,
     category: row.category,
     unit: isShoppingUnit(row.unit) ? row.unit : 'un',
+    quantity: Number(row.quantity),
   }))
 }
 

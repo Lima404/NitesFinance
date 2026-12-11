@@ -10,6 +10,7 @@ import {
   buildKnownItems,
   DEFAULT_CATEGORY,
   formatQuantity,
+  formatQuantityInput,
   groupByCategory,
   itemKey,
   splitByCart,
@@ -48,7 +49,8 @@ const known = shallowRef(new Map<string, KnownItem>())
 const pending = computed(() => splitByCart(items.value).pending)
 const inCart = computed(() => splitByCart(items.value).inCart)
 const groups = computed(() => groupByCategory(pending.value))
-const suggestions = computed(() => [...known.value.values()].slice(0, 300))
+const suggestions = computed(() => [...known.value.values()])
+const pendingNames = computed(() => pending.value.map((item) => item.name))
 const progressText = computed(() => {
   const total = items.value.length
   if (total === 0) return 'Lista vazia'
@@ -147,6 +149,15 @@ function onNameInput() {
   }
 }
 
+/** Escolheu um item da lista de sugestões: completa tudo como da última vez. */
+function onPick(item: KnownItem) {
+  draftErrors.name = ''
+  draft.category = item.category
+  draft.unit = item.unit
+  draft.quantity = formatQuantityInput(item.quantity)
+  document.getElementById('add-item-quantity')?.focus()
+}
+
 async function add() {
   const householdId = household.current?.id
   if (!householdId || adding.value) return
@@ -165,7 +176,7 @@ async function add() {
     const item = await addShoppingItem(householdId, props.listId, value)
     if (!items.value.some((existing) => existing.id === item.id)) items.value.push(item)
     known.value = buildKnownItems([
-      { name: item.name, category: item.category, unit: item.unit },
+      { name: item.name, category: item.category, unit: item.unit, quantity: item.quantity },
       ...known.value.values(),
     ])
     addStatus.value = `${item.name} entrou na lista.`
@@ -406,7 +417,9 @@ async function removeList() {
           prefix="add-item"
           :errors="draftErrors"
           :suggestions="suggestions"
+          :exclude="pendingNames"
           @name-input="onNameInput"
+          @pick="onPick"
         />
         <Button type="submit" class="w-full sm:w-fit" :disabled="adding">
           <Plus class="size-4" aria-hidden="true" />

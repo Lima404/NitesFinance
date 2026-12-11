@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import {
   SHOPPING_CATEGORIES,
   SHOPPING_UNITS,
+  formatQuantity,
+  suggestItems,
   UNIT_LABELS,
   type KnownItem,
+  toItemName,
   type ShoppingUnit,
 } from '@/lib/shopping'
 
@@ -14,8 +19,10 @@ import {
 const props = defineProps<{
   prefix: string
   errors: { name: string; quantity: string }
-  /** Nomes já usados antes, pra sugerir enquanto digita. */
+  /** Itens já usados antes, pra completar enquanto digita. */
   suggestions?: KnownItem[]
+  /** Nomes que não entram nas sugestões (ex: os que já estão na lista pra pegar). */
+  exclude?: string[]
   /** Seção que não está na lista padrão (item antigo), pra não sumir do select. */
   extraCategory?: string
 }>()
@@ -25,9 +32,76 @@ const quantity = defineModel<string>('quantity', { required: true })
 const unit = defineModel<ShoppingUnit>('unit', { required: true })
 const category = defineModel<string>('category', { required: true })
 
-const emit = defineEmits<{ nameInput: [] }>()
+const emit = defineEmits<{ nameInput: []; pick: [item: KnownItem] }>()
 
 defineExpose({ focusName })
+
+// ---------------------------------------------------------------------------
+// Completar o nome com itens já cadastrados em outras listas
+// ---------------------------------------------------------------------------
+
+const listOpen = ref(false)
+const activeIndex = ref(-1)
+const listboxId = computed(() => `${props.prefix}-suggestions`)
+const matches = computed(() => {
+  if (!props.suggestions?.length) return []
+  const found = suggestItems(props.suggestions, name.value, props.exclude)
+  // Já digitou o nome inteiro de um item: não precisa mais da lista.
+  return found.length === 1 && found[0]!.name === name.value.trim() ? [] : found
+})
+const showList = computed(() => listOpen.value && matches.value.length > 0)
+
+function optionId(index: number) {
+  return `${props.prefix}-suggestion-${index}`
+}
+
+function pick(item: KnownItem) {
+  name.value = toItemName(item.name)
+  listOpen.value = false
+  activeIndex.value = -1
+  emit('pick', item)
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (matches.value.length === 0) return
+    event.preventDefault()
+    if (!listOpen.value) {
+      listOpen.value = true
+      activeIndex.value = event.key === 'ArrowDown' ? 0 : matches.value.length - 1
+      return
+    }
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    activeIndex.value = (activeIndex.value + step + matches.value.length) % matches.value.length
+  } else if (event.key === 'Enter' && showList.value && activeIndex.value >= 0) {
+    event.preventDefault()
+    pick(matches.value[activeIndex.value]!)
+  } else if (event.key === 'Escape' && showList.value) {
+    event.preventDefault()
+    listOpen.value = false
+    activeIndex.value = -1
+  }
+}
+
+function details(item: KnownItem): string {
+  return `${item.category} · ${formatQuantity(item.quantity, item.unit)}`
+}
+
+/** Nome do item sempre em maiúsculas enquanto digita, sem o cursor pular pro fim. */
+function onNameInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const upper = toItemName(input.value)
+  if (upper !== input.value) {
+    const start = input.selectionStart
+    const end = input.selectionEnd
+    input.value = upper
+    if (start !== null && end !== null) input.setSelectionRange(start, end)
+  }
+  name.value = upper
+  listOpen.value = true
+  activeIndex.value = -1
+  emit('nameInput')
+}
 
 function focusName() {
   document.getElementById(`${props.prefix}-name`)?.focus()
@@ -38,20 +112,47 @@ function focusName() {
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_7.5rem_11rem]">
     <div class="col-span-2 flex flex-col gap-2 sm:col-span-1">
       <Label :for="`${prefix}-name`">Item</Label>
-      <Input
-        :id="`${prefix}-name`"
-        v-model="name"
-        :list="suggestions?.length ? `${prefix}-suggestions` : undefined"
-        maxlength="80"
-        autocomplete="off"
-        placeholder="Ex: Arroz"
-        :aria-invalid="errors.name ? true : undefined"
-        :aria-describedby="errors.name ? `${prefix}-name-error` : undefined"
-        @input="emit('nameInput')"
-      />
-      <datalist v-if="suggestions?.length" :id="`${prefix}-suggestions`">
-        <option v-for="item in suggestions" :key="item.name" :value="item.name" />
-      </datalist>
+      <div class="relative">
+        <Input
+          :id="`${prefix}-name`"
+          :model-value="name"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="Ex: ARROZ"
+          :role="suggestions?.length ? 'combobox' : undefined"
+          :aria-autocomplete="suggestions?.length ? 'list' : undefined"
+          :aria-expanded="suggestions?.length ? showList : undefined"
+          :aria-controls="showList ? listboxId : undefined"
+          :aria-activedescendant="showList && activeIndex >= 0 ? optionId(activeIndex) : undefined"
+          :aria-invalid="errors.name ? true : undefined"
+          :aria-describedby="errors.name ? `${prefix}-name-error` : undefined"
+          @input="onNameInput"
+          @keydown="onKeydown"
+          @blur="listOpen = false"
+        />
+        <ul
+          v-if="showList"
+          :id="listboxId"
+          role="listbox"
+          aria-label="Itens já cadastrados"
+          class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-border bg-popover py-1 text-popover-foreground shadow-md"
+        >
+          <li
+            v-for="(item, index) in matches"
+            :id="optionId(index)"
+            :key="item.name"
+            role="option"
+            :aria-selected="index === activeIndex"
+            class="flex min-h-11 cursor-pointer flex-col justify-center px-3 py-1.5"
+            :class="index === activeIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'"
+            @mousedown.prevent
+            @click="pick(item)"
+          >
+            <span class="truncate text-sm font-medium">{{ toItemName(item.name) }}</span>
+            <span class="truncate text-xs text-muted-foreground">{{ details(item) }}</span>
+          </li>
+        </ul>
+      </div>
       <p v-if="errors.name" :id="`${prefix}-name-error`" class="text-sm text-destructive">
         {{ errors.name }}
       </p>
