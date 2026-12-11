@@ -1,4 +1,4 @@
-import { ArrowLeftRight, LayoutDashboard, Repeat, Settings, Upload } from '@lucide/vue'
+import { ArrowLeftRight, LayoutDashboard, Repeat, Settings, ShoppingCart, Upload } from '@lucide/vue'
 import type { Component } from 'vue'
 
 export interface NavItem {
@@ -19,6 +19,7 @@ export const navItems: NavItem[] = [
   },
   { name: 'importar', label: 'Importar extrato', shortLabel: 'Importar', icon: Upload },
   { name: 'recorrentes', label: 'Despesas recorrentes', shortLabel: 'Recorrentes', icon: Repeat },
+  { name: 'feira', label: 'Feira', shortLabel: 'Feira', icon: ShoppingCart },
 ]
 
 /**

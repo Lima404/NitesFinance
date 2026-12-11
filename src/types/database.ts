@@ -327,6 +327,97 @@ export type Database = {
           },
         ]
       }
+      shopping_items: {
+        Row: {
+          category: string
+          checked: boolean
+          checked_at: string | null
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          list_id: string
+          name: string
+          quantity: number
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          checked?: boolean
+          checked_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          list_id: string
+          name: string
+          quantity?: number
+          unit?: string
+        }
+        Update: {
+          category?: string
+          checked?: boolean
+          checked_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          list_id?: string
+          name?: string
+          quantity?: number
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_items_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_items_list_id_household_id_fkey"
+            columns: ["list_id", "household_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_lists"
+            referencedColumns: ["id", "household_id"]
+          },
+        ]
+      }
+      shopping_lists: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_lists_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           account_id: string | null
@@ -461,6 +552,10 @@ export type Database = {
         }[]
       }
       create_household: { Args: { p_name: string }; Returns: string }
+      create_shopping_list: {
+        Args: { p_copy_from?: string; p_household_id: string; p_name: string }
+        Returns: string
+      }
       hook_require_invite: { Args: { event: Json }; Returns: Json }
       import_transactions: {
         Args: {

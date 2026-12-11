@@ -68,6 +68,14 @@ Ao lançar, editar ou importar uma movimentação, a caixinha **Repete todo mês
 - Valor, dia e categoria da recorrente seguem a ocorrência mais recente. Desmarcar a caixinha numa movimentação tira a recorrente da lista; marcar de novo traz de volta.
 - Ainda não lança sozinho a cada mês: a lista serve pra ver o compromisso fixo e o que falta aparecer no mês.
 
+## Feira (listas de compras)
+
+A tela **Feira** guarda as listas do supermercado. Cada lista (ex: uma por mês) tem itens com nome, quantidade, unidade e categoria (seção do mercado). No mercado, marcar o item passa ele de **Falta pegar** pra **No carrinho**; desmarcar devolve.
+
+- Tabelas `shopping_lists` e `shopping_items`; lista nova pela função `create_shopping_list`, que pode copiar os itens de outra lista (entram desmarcados).
+- Os itens estão no Realtime do Supabase: o que um marca aparece no celular do outro sem recarregar.
+- Ao digitar um item já usado antes, o app sugere a mesma categoria e unidade. As seções e unidades ficam em `src/lib/shopping.ts`.
+
 ## Publicar (Vercel)
 
 O app está em **https://nitesfinance.vercel.app** (projeto `nitesfinance` na Vercel). Pra publicar uma versão nova a partir desta pasta:

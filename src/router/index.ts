@@ -59,6 +59,12 @@ const router = createRouter({
           meta: { title: 'Despesas recorrentes' },
         },
         {
+          path: 'feira',
+          name: 'feira',
+          component: () => import('@/views/FeiraView.vue'),
+          meta: { title: 'Feira' },
+        },
+        {
           path: 'configuracoes',
           name: 'configuracoes',
           component: () => import('@/views/ConfiguracoesView.vue'),

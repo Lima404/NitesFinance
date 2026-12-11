@@ -91,7 +91,7 @@ async function handleSignOut() {
     <!-- Navegação inferior (celular) -->
     <nav
       aria-label="Principal"
-      class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <RouterLink
         v-for="item in navItems"
@@ -101,7 +101,7 @@ async function handleSignOut() {
         exact-active-class="!text-primary"
       >
         <component :is="item.icon" class="size-5" aria-hidden="true" />
-        <span class="truncate">{{ item.shortLabel }}</span>
+        <span class="max-w-full truncate">{{ item.shortLabel }}</span>
       </RouterLink>
     </nav>
   </div>

@@ -27,6 +27,7 @@ Desenvolvo o NitesFinance sozinho, pra uso meu e da minha noiva. Estamos nos mud
 - Importação de extratos dos bancos (OFX, CSV ou XLSX)
 - Cadastro de despesas e receitas
 - Despesas recorrentes
+- Listas de compras do supermercado (Feira)
 - Dashboard com todos os gastos e ganhos
 - Comparativo mês a mês
 
@@ -66,6 +67,7 @@ Português do Brasil, sem emoji, sem tom de bronca. Simples e fácil de usar. De
 - Toda tabela nova tem `household_id`, RLS ligado e política usando `private.is_household_member(household_id)`. Referências entre tabelas da casa usam chave composta `(id, household_id)`, pra nada apontar pra dado de outra casa.
 - Valores sempre positivos em `amount`; o `kind` diz se é despesa, receita ou transferência. Transferência (ex: pagar a fatura do cartão) não entra nos totais.
 - Recorrentes: "Repete todo mês" liga a movimentação a uma linha de `recurring_transactions` pelo `recurring_id`. Criar ou editar movimentação passa pela função `save_transaction` (nunca insert/update direto), e a importação pela `import_transactions`: as duas cuidam da ligação no banco, junto com a gravação. O app só indica a recorrente que já existe com a mesma descrição (`src/lib/recurring.ts`), pra não duplicar.
+- Feira (listas de compras): `shopping_lists` e `shopping_items`, sem ligação com as movimentações. Lista nova passa pela função `create_shopping_list` (que também copia itens de outra lista). `shopping_items` está na publicação `supabase_realtime`: a tela da lista escuta as mudanças (`watchShoppingItems` em `src/services/shopping.ts`) e recarrega os itens.
 - Importação: o arquivo é lido no navegador (`src/lib/import/`) e gravado pela função `import_transactions` (tudo ou nada). Toda linha importada tem conta e `external_id` (o do banco ou gerado da linha), e o índice único `(account_id, external_id)` impede repetir. Planilha do Excel (.xlsx) vira linhas de texto em `src/lib/import/xlsx.ts` (carregado só quando chega uma planilha) e segue o mesmo caminho do CSV; .xls antigo não é aceito. Layout novo de banco: perfil em `src/lib/import/csv.ts` com teste usando dados fictícios.
 
 - Extratos bancários reais ficam em `dados/` (ignorado pelo git) e nunca vão pro repositório. Arquivos de exemplo pra teste usam dados fictícios.

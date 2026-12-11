@@ -13,6 +13,7 @@ declare
   c uuid := gen_random_uuid();
   h uuid; h2 uuid; hc uuid; cat_a uuid; acc_a uuid; imp_a uuid;
   t1 uuid; t2 uuid; rule uuid;
+  sl1 uuid; sl2 uuid;
   n int;
   v text;
   r text := '';
@@ -156,6 +157,41 @@ begin
     r := r || E'17f. C editou movimentação da casa: SIM (FALHA)\n';
   exception when sqlstate 'P0002' then
     r := r || E'17f. C tenta editar movimentação da casa: não encontrada\n';
+  end;
+
+  -- Feira (listas de compras): B, da casa, cria, copia e marca; C não vê nem mexe
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  sl1 := public.create_shopping_list(h, '  Feira de teste  ');
+  insert into public.shopping_items (household_id, list_id, name, category, quantity, unit, checked, checked_at)
+  values (h, sl1, 'Arroz', 'Mercearia', 5, 'kg', true, now()),
+         (h, sl1, 'Banana', 'Hortifrúti', 1.5, 'kg', false, null);
+  sl2 := public.create_shopping_list(h, 'Cópia', sl1);
+  select format(E'17g. Lista nova com nome aparado: %s; cópia com %s itens, %s marcados (esperado 2 e 0)\n',
+                (select name from public.shopping_lists where id = sl1),
+                count(*), count(*) filter (where checked))
+    from public.shopping_items where list_id = sl2
+    into v;
+  r := r || v;
+  begin
+    insert into public.shopping_items (household_id, list_id, name, quantity) values (h, sl1, 'X', 0);
+    r := r || E'17h. Item com quantidade 0: ACEITO (FALHA)\n';
+  exception when check_violation then
+    r := r || E'17h. Item com quantidade 0: recusado\n';
+  end;
+  delete from public.shopping_lists where id = sl1;
+  select count(*) into n from public.shopping_items where list_id = sl1;
+  r := r || format(E'17i. Itens que sobraram da lista excluída: %s\n', n);
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.shopping_items where list_id = sl2;
+  r := r || format(E'17j. C vê itens da feira da casa: %s\n', n);
+  update public.shopping_items set checked = true where list_id = sl2;
+  get diagnostics n = row_count;
+  r := r || format(E'17k. C marcou itens da feira da casa: %s\n', n);
+  begin
+    perform public.create_shopping_list(h, 'Invasão');
+    r := r || E'17l. C criou lista na casa: SIM (FALHA)\n';
+  exception when insufficient_privilege then
+    r := r || E'17l. C tenta criar lista na casa: bloqueado\n';
   end;
 
   -- Conta nova só com convite (função chamada pelo Supabase Auth antes de criar a conta)
