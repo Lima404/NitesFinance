@@ -228,6 +228,33 @@ begin
   n := public.fill_budget_month(h, '2027-01-01', '2026-12-01');
   r := r || format(E'17r. Linhas que C conseguiu copiar no orçamento da casa: %s\n', n);
 
+  -- Casa: tarefas e compras
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  insert into public.home_items (household_id, kind, title) values (h, 'task', 'Trocar tomada');
+  insert into public.home_items (household_id, kind, title, price, quantity, url, priority)
+  values (h, 'purchase', 'Varal', 89.9, 2, 'https://loja.com.br/varal', 'high');
+  r := r || E'17s. B cadastrou tarefa e compra: ok\n';
+  begin
+    insert into public.home_items (household_id, kind, title, priority) values (h, 'purchase', 'Sem valor', 'low');
+    r := r || E'17t. Compra sem valor: ACEITA (FALHA)\n';
+  exception when check_violation then
+    r := r || E'17t. Compra sem valor: recusada\n';
+  end;
+  begin
+    insert into public.home_items (household_id, kind, title, price, priority)
+    values (h, 'purchase', 'Link ruim', 10, 'low');
+    update public.home_items set url = 'javascript:alert(1)' where household_id = h and title = 'Link ruim';
+    r := r || E'17u. Link que não é site: ACEITO (FALHA)\n';
+  exception when check_violation then
+    r := r || E'17u. Link que não é site: recusado\n';
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.home_items where household_id = h;
+  r := r || format(E'17v. C vê itens da Casa: %s\n', n);
+  update public.home_items set done = true where household_id = h;
+  get diagnostics n = row_count;
+  r := r || format(E'17w. C marcou itens da Casa: %s\n', n);
+
   -- Conta nova só com convite (função chamada pelo Supabase Auth antes de criar a conta)
   begin
     perform public.hook_require_invite('{"user":{"email":"x@teste.dev"}}');

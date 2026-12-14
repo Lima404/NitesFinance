@@ -71,6 +71,12 @@ const router = createRouter({
           meta: { title: 'Feira' },
         },
         {
+          path: 'casa',
+          name: 'casa',
+          component: () => import('@/views/CasaView.vue'),
+          meta: { title: 'Casa' },
+        },
+        {
           path: 'configuracoes',
           name: 'configuracoes',
           component: () => import('@/views/ConfiguracoesView.vue'),

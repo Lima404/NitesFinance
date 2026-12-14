@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  House,
   LayoutDashboard,
   Repeat,
   Settings,
@@ -26,8 +27,8 @@ export const navItems: NavItem[] = [
     shortLabel: 'Movimentações',
     icon: ArrowLeftRight,
   },
-  { name: 'recorrentes', label: 'Despesas recorrentes', shortLabel: 'Recorrentes', icon: Repeat },
   { name: 'feira', label: 'Feira', shortLabel: 'Feira', icon: ShoppingCart },
+  { name: 'casa', label: 'Casa', shortLabel: 'Casa', icon: House },
 ]
 
 /**
@@ -35,6 +36,7 @@ export const navItems: NavItem[] = [
  * botão no topo + menu da conta (celular).
  */
 export const secondaryNavItems: NavItem[] = [
+  { name: 'recorrentes', label: 'Despesas recorrentes', shortLabel: 'Recorrentes', icon: Repeat },
   { name: 'importar', label: 'Importar extrato', shortLabel: 'Importar', icon: Upload },
   { name: 'configuracoes', label: 'Configurações', shortLabel: 'Configurações', icon: Settings },
 ]

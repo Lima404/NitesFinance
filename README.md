@@ -87,6 +87,14 @@ A tela **Feira** guarda as listas do supermercado. Cada lista (ex: uma por mês)
 - Cada item diz **onde comprar** (coluna `store`: Supermercado, Mega Kilão, Feira ou Vô). Quando a lista tem itens de mais de um lugar, aparece um filtro em cima de "Falta pegar" e o lugar embaixo do nome. Lugar novo: incluir no `check` da coluna (migração) e em `SHOPPING_STORES`/`STORE_LABELS`.
 - A quantidade aceita número ("2", "1,5"), fração ("1/4", "1 1/2") e porcentagem de uma unidade ("25%" = 1/4). Fica gravada como número com até 3 casas; frações comuns aparecem como fração ("1/4 kg").
 
+## Casa (tarefas e compras)
+
+A tela **Casa** tem duas abas, com uma tabela só no banco (`home_items`, separada pelo `kind`), sem ligação com as movimentações:
+
+- **Tarefas**: consertos e manutenção (trocar uma tomada, a resistência do chuveiro). Só o nome; adiciona direto pelo campo no topo e marca quando fizer.
+- **Comprar**: o que falta pra casa (gela-água, fruteira, varal). Valor de cada e prioridade (Alta, Média, Baixa) são obrigatórios; quantidade e link da loja são opcionais. O topo mostra quanto falta comprar, separado por prioridade. A lista vem pela prioridade, alta primeiro.
+- O link é aceito com ou sem `https://` e só abre se for endereço de site (`normalizeUrl` em `src/lib/home.ts`; o banco também confere). A aba fica na URL (`?aba=comprar`).
+
 ## Publicar (Vercel)
 
 O app está em **https://nitesfinance.vercel.app** (projeto `nitesfinance` na Vercel). Pra publicar uma versão nova a partir desta pasta:

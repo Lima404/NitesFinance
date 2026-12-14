@@ -29,6 +29,7 @@ Desenvolvo o NitesFinance sozinho, pra uso meu e da minha noiva. Estamos nos mud
 - Despesas recorrentes
 - Orçamento do mês (entradas e saídas planejadas, marcadas à mão quando pagas)
 - Listas de compras do supermercado (Feira)
+- Casa: tarefas de manutenção e coisas pra comprar pra casa (valor e prioridade)
 - Dashboard com todos os gastos e ganhos
 - Comparativo mês a mês
 
@@ -70,6 +71,7 @@ Português do Brasil, sem emoji, sem tom de bronca. Simples e fácil de usar. De
 - Recorrentes: "Repete todo mês" liga a movimentação a uma linha de `recurring_transactions` pelo `recurring_id`. Criar ou editar movimentação passa pela função `save_transaction` (nunca insert/update direto), e a importação pela `import_transactions`: as duas cuidam da ligação no banco, junto com a gravação. O app só indica a recorrente que já existe com a mesma descrição (`src/lib/recurring.ts`), pra não duplicar.
 - Orçamento: `budget_entries`, sem ligação com as movimentações (é o planejamento, marcado à mão). Mês vazio começa pela função `fill_budget_month` (copia outro mês ou usa as recorrentes). Valor real diferente do previsto vai em `paid_amount`; somas em `src/lib/budget.ts`.
 - Feira (listas de compras): `shopping_lists` e `shopping_items`, sem ligação com as movimentações. Lista nova passa pela função `create_shopping_list` (que também copia itens de outra lista). `shopping_items` está na publicação `supabase_realtime`: a tela da lista escuta as mudanças (`watchShoppingItems` em `src/services/shopping.ts`) e recarrega os itens. Cada item tem `store` (onde comprar, valores fixos no `check` da coluna e em `SHOPPING_STORES`).
+- Casa: `home_items`, sem ligação com as movimentações. `kind` = `task` (só o título) ou `purchase` (valor de cada e prioridade obrigatórios; quantidade e link opcionais). O `check` `home_items_purchase_fields` garante isso no banco; regras e somas em `src/lib/home.ts`.
 - Importação: o arquivo é lido no navegador (`src/lib/import/`) e gravado pela função `import_transactions` (tudo ou nada). Toda linha importada tem conta e `external_id` (o do banco ou gerado da linha), e o índice único `(account_id, external_id)` impede repetir. Planilha do Excel (.xlsx) vira linhas de texto em `src/lib/import/xlsx.ts` (carregado só quando chega uma planilha) e segue o mesmo caminho do CSV; .xls antigo não é aceito. Layout novo de banco: perfil em `src/lib/import/csv.ts` com teste usando dados fictícios.
 
 - Extratos bancários reais ficam em `dados/` (ignorado pelo git) e nunca vão pro repositório. Arquivos de exemplo pra teste usam dados fictícios.

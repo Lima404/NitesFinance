@@ -168,6 +168,63 @@ export type Database = {
           },
         ]
       }
+      home_items: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          done: boolean
+          done_at: string | null
+          household_id: string
+          id: string
+          kind: string
+          price: number | null
+          priority: string | null
+          quantity: number | null
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          household_id: string
+          id?: string
+          kind: string
+          price?: number | null
+          priority?: string | null
+          quantity?: number | null
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          household_id?: string
+          id?: string
+          kind?: string
+          price?: number | null
+          priority?: string | null
+          quantity?: number | null
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_items_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_invites: {
         Row: {
           accepted_at: string | null
