@@ -318,3 +318,8 @@ export function suggestCategoryName(
   }
   return null
 }
+
+/** A importação sugere essa categoria pelo nome (renomear faz ela deixar de ser sugerida). */
+export function isRuleCategory(name: string, kind: 'expense' | 'income'): boolean {
+  return CATEGORY_RULES.some((rule) => rule.category === name && rule.kind === kind)
+}

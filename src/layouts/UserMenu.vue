@@ -15,6 +15,8 @@ import {
 import { initials } from '@/lib/initials'
 import { useAuthStore } from '@/stores/auth'
 
+import { secondaryNavItems } from './navigation'
+
 defineProps<{ compact?: boolean }>()
 const emit = defineEmits<{ signOut: [] }>()
 
@@ -22,6 +24,8 @@ const auth = useAuthStore()
 const router = useRouter()
 
 const userInitials = computed(() => initials(auth.displayName))
+/** Telas de ajuste que não têm ícone no topo do celular. */
+const menuItems = secondaryNavItems.filter((item) => item.mobileHeader === false)
 </script>
 
 <template>
@@ -55,6 +59,14 @@ const userInitials = computed(() => initials(auth.displayName))
         {{ auth.user?.email }}
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
+      <DropdownMenuItem
+        v-for="item in menuItems"
+        :key="item.name"
+        @select="router.push({ name: item.name })"
+      >
+        <component :is="item.icon" aria-hidden="true" />
+        {{ item.label }}
+      </DropdownMenuItem>
       <DropdownMenuItem @select="router.push({ name: 'configuracoes' })">
         <Settings aria-hidden="true" />
         Configurações

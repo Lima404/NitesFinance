@@ -11,6 +11,7 @@ import UserMenu from './UserMenu.vue'
 const auth = useAuthStore()
 const household = useHouseholdStore()
 const route = useRoute()
+const headerItems = secondaryNavItems.filter((item) => item.mobileHeader !== false)
 
 async function handleSignOut() {
   await auth.signOut()
@@ -68,7 +69,7 @@ async function handleSignOut() {
         </RouterLink>
         <div class="flex items-center gap-1">
           <RouterLink
-            v-for="item in secondaryNavItems"
+            v-for="item in headerItems"
             :key="item.name"
             :to="{ name: item.name }"
             class="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"

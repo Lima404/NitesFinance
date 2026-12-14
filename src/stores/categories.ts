@@ -22,6 +22,8 @@ function compareCategories(a: Category, b: Category): number {
 /** Categorias da casa, carregadas uma vez. */
 export const useCategoriesStore = defineStore('categories', () => {
   const items = ref<Category[]>([])
+  /** A última tentativa de carregar falhou (a tela de Categorias mostra o erro). */
+  const failed = ref(false)
   let loadedFor: string | null = null
   let pending: Promise<void> | null = null
 
@@ -45,8 +47,10 @@ export const useCategoriesStore = defineStore('categories', () => {
       if (loadedFor !== householdId) return
       if (error) {
         pending = null
+        failed.value = true
         return
       }
+      failed.value = false
       items.value = data
         .map((row) => ({ ...row, kind: row.kind === 'income' ? 'income' : 'expense' }) as Category)
         .sort(compareCategories)
@@ -65,5 +69,17 @@ export const useCategoriesStore = defineStore('categories', () => {
     return id ? (byId.value.get(id)?.name ?? null) : null
   }
 
-  return { items, load, forKind, nameOf }
+  /** Coloca (ou troca) a categoria na lista depois de gravar no banco. */
+  function upsert(row: { id: string; name: string; kind: string; archived: boolean }) {
+    const category: Category = { ...row, kind: row.kind === 'income' ? 'income' : 'expense' }
+    items.value = [...items.value.filter((item) => item.id !== row.id), category].sort(
+      compareCategories,
+    )
+  }
+
+  function remove(id: string) {
+    items.value = items.value.filter((item) => item.id !== id)
+  }
+
+  return { items, failed, load, forKind, nameOf, upsert, remove }
 })

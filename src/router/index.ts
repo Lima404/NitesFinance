@@ -77,6 +77,12 @@ const router = createRouter({
           meta: { title: 'Casa' },
         },
         {
+          path: 'categorias',
+          name: 'categorias',
+          component: () => import('@/views/CategoriasView.vue'),
+          meta: { title: 'Categorias' },
+        },
+        {
           path: 'configuracoes',
           name: 'configuracoes',
           component: () => import('@/views/ConfiguracoesView.vue'),

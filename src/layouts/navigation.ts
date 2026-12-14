@@ -5,6 +5,7 @@ import {
   Repeat,
   Settings,
   ShoppingCart,
+  Tags,
   Upload,
   Wallet,
 } from '@lucide/vue'
@@ -15,6 +16,8 @@ export interface NavItem {
   label: string
   shortLabel: string
   icon: Component
+  /** false = não vira ícone no topo do celular (fica só no menu da conta). */
+  mobileHeader?: boolean
 }
 
 /** Telas do dia a dia: menu lateral (computador) e barra de baixo (celular). */
@@ -33,10 +36,11 @@ export const navItems: NavItem[] = [
 
 /**
  * Telas de ajuste, usadas de vez em quando: rodapé do menu lateral (computador) e
- * botão no topo + menu da conta (celular).
+ * ícone no topo (celular). As com `mobileHeader: false` ficam no menu da conta.
  */
 export const secondaryNavItems: NavItem[] = [
   { name: 'recorrentes', label: 'Despesas recorrentes', shortLabel: 'Recorrentes', icon: Repeat },
+  { name: 'categorias', label: 'Categorias', shortLabel: 'Categorias', icon: Tags, mobileHeader: false },
   { name: 'importar', label: 'Importar extrato', shortLabel: 'Importar', icon: Upload },
   { name: 'configuracoes', label: 'Configurações', shortLabel: 'Configurações', icon: Settings },
 ]

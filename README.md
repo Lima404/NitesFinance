@@ -95,6 +95,14 @@ A tela **Casa** tem duas abas, com uma tabela só no banco (`home_items`, separa
 - **Comprar**: o que falta pra casa (gela-água, fruteira, varal). Valor de cada e prioridade (Alta, Média, Baixa) são obrigatórios; quantidade e link da loja são opcionais. O topo mostra quanto falta comprar, separado por prioridade. A lista vem pela prioridade, alta primeiro.
 - O link é aceito com ou sem `https://` e só abre se for endereço de site (`normalizeUrl` em `src/lib/home.ts`; o banco também confere). A aba fica na URL (`?aba=comprar`).
 
+## Categorias
+
+A tela **Categorias** (no computador, no menu lateral; no celular, no menu da conta) lista as categorias de despesa e de receita, com quantas movimentações usam cada uma.
+
+- Adicionar: campo no topo de cada lista. Nome repetido no mesmo tipo é recusado, sem diferenciar maiúscula nem acento (`src/lib/categories.ts`; o banco também tem índice único).
+- Renomear muda o nome em tudo que já usa a categoria. A importação sugere algumas categorias pelo nome padrão (`src/lib/import/rules.ts`); renomeada, ela deixa de ser sugerida sozinha, e a janela avisa.
+- Arquivar tira a categoria dos formulários sem mexer nas movimentações. Excluir deixa as movimentações, recorrentes e linhas do orçamento dela sem categoria.
+
 ## Publicar (Vercel)
 
 O app está em **https://nitesfinance.vercel.app** (projeto `nitesfinance` na Vercel). Pra publicar uma versão nova a partir desta pasta:
