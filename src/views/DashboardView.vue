@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import EmptyState from '@/components/EmptyState.vue'
+import BudgetOverviewCard from '@/components/overview/BudgetOverviewCard.vue'
 import CategoryBreakdown from '@/components/overview/CategoryBreakdown.vue'
 import EvolutionCard from '@/components/overview/EvolutionCard.vue'
 import MonthSummary from '@/components/transactions/MonthSummary.vue'
@@ -73,6 +74,10 @@ function handleSaved(date: string) {
         Nova movimentação
       </Button>
     </div>
+
+    <BudgetOverviewCard :month="month" />
+
+    <h2 class="-mb-3 text-lg font-semibold">Movimentações de {{ formatMonth(month).split(' ')[0]!.toLowerCase() }}</h2>
 
     <div v-if="error" role="alert" class="flex flex-col items-start gap-3 text-sm">
       <p class="text-destructive">Não foi possível carregar o resumo do mês.</p>

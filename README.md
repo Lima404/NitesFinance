@@ -75,6 +75,7 @@ A tela **Orçamento** é a folha do mês: tudo o que a casa espera receber (entr
 - Tabela `budget_entries` (uma linha por item do mês; `month` é sempre o dia 1º). Se o valor real foi diferente do previsto, ele fica em `paid_amount`.
 - Mês vazio: dá pra copiar o último mês com orçamento (as linhas voltam em aberto) ou começar com as recorrentes ativas, pela função `fill_budget_month`.
 - O resumo mostra o que entra, o que sai e a sobra no fim do mês, contando o valor real do que já foi pago e o previsto do que falta. Contas em `src/lib/budget.ts` (em centavos).
+- A Visão geral mostra o orçamento do mês no topo (`src/components/overview/BudgetOverviewCard.vue`): sobra, quanto já entrou e saiu e as próximas contas em aberto.
 
 ## Feira (listas de compras)
 
