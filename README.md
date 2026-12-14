@@ -68,6 +68,14 @@ Ao lançar, editar ou importar uma movimentação, a caixinha **Repete todo mês
 - Valor, dia e categoria da recorrente seguem a ocorrência mais recente. Desmarcar a caixinha numa movimentação tira a recorrente da lista; marcar de novo traz de volta.
 - Ainda não lança sozinho a cada mês: a lista serve pra ver o compromisso fixo e o que falta aparecer no mês.
 
+## Orçamento
+
+A tela **Orçamento** é a folha do mês: tudo o que a casa espera receber (entradas) e pagar (saídas), linha por linha, com valor previsto e, se quiser, dia de vencimento e categoria. Não depende das movimentações nem do extrato: cada linha é marcada à mão quando o dinheiro entra ou sai.
+
+- Tabela `budget_entries` (uma linha por item do mês; `month` é sempre o dia 1º). Se o valor real foi diferente do previsto, ele fica em `paid_amount`.
+- Mês vazio: dá pra copiar o último mês com orçamento (as linhas voltam em aberto) ou começar com as recorrentes ativas, pela função `fill_budget_month`.
+- O resumo mostra o que entra, o que sai e a sobra no fim do mês, contando o valor real do que já foi pago e o previsto do que falta. Contas em `src/lib/budget.ts` (em centavos).
+
 ## Feira (listas de compras)
 
 A tela **Feira** guarda as listas do supermercado. Cada lista (ex: uma por mês) tem itens com nome, quantidade, unidade e categoria (seção do mercado). No mercado, marcar o item passa ele de **Falta pegar** pra **No carrinho**; desmarcar devolve.

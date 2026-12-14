@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Settings } from '@lucide/vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 
 import AppLogo from '@/components/AppLogo.vue'
@@ -69,12 +68,14 @@ async function handleSignOut() {
         </RouterLink>
         <div class="flex items-center gap-1">
           <RouterLink
-            :to="{ name: 'configuracoes' }"
+            v-for="item in secondaryNavItems"
+            :key="item.name"
+            :to="{ name: item.name }"
             class="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
             exact-active-class="!text-primary"
-            aria-label="Configurações"
+            :aria-label="item.label"
           >
-            <Settings class="size-5" aria-hidden="true" />
+            <component :is="item.icon" class="size-5" aria-hidden="true" />
           </RouterLink>
           <UserMenu compact @sign-out="handleSignOut" />
         </div>

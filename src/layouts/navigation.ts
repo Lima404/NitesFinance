@@ -1,4 +1,12 @@
-import { ArrowLeftRight, LayoutDashboard, Repeat, Settings, ShoppingCart, Upload } from '@lucide/vue'
+import {
+  ArrowLeftRight,
+  LayoutDashboard,
+  Repeat,
+  Settings,
+  ShoppingCart,
+  Upload,
+  Wallet,
+} from '@lucide/vue'
 import type { Component } from 'vue'
 
 export interface NavItem {
@@ -11,13 +19,13 @@ export interface NavItem {
 /** Telas do dia a dia: menu lateral (computador) e barra de baixo (celular). */
 export const navItems: NavItem[] = [
   { name: 'dashboard', label: 'Visão geral', shortLabel: 'Início', icon: LayoutDashboard },
+  { name: 'orcamento', label: 'Orçamento', shortLabel: 'Orçamento', icon: Wallet },
   {
     name: 'movimentacoes',
     label: 'Movimentações',
     shortLabel: 'Movimentações',
     icon: ArrowLeftRight,
   },
-  { name: 'importar', label: 'Importar extrato', shortLabel: 'Importar', icon: Upload },
   { name: 'recorrentes', label: 'Despesas recorrentes', shortLabel: 'Recorrentes', icon: Repeat },
   { name: 'feira', label: 'Feira', shortLabel: 'Feira', icon: ShoppingCart },
 ]
@@ -27,5 +35,6 @@ export const navItems: NavItem[] = [
  * botão no topo + menu da conta (celular).
  */
 export const secondaryNavItems: NavItem[] = [
+  { name: 'importar', label: 'Importar extrato', shortLabel: 'Importar', icon: Upload },
   { name: 'configuracoes', label: 'Configurações', shortLabel: 'Configurações', icon: Settings },
 ]

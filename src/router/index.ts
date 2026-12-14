@@ -41,6 +41,12 @@ const router = createRouter({
           meta: { title: 'Visão geral' },
         },
         {
+          path: 'orcamento',
+          name: 'orcamento',
+          component: () => import('@/views/OrcamentoView.vue'),
+          meta: { title: 'Orçamento' },
+        },
+        {
           path: 'movimentacoes',
           name: 'movimentacoes',
           component: () => import('@/views/MovimentacoesView.vue'),

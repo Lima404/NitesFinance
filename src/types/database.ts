@@ -62,6 +62,73 @@ export type Database = {
           },
         ]
       }
+      budget_entries: {
+        Row: {
+          amount: number
+          category_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          due_day: number | null
+          household_id: string
+          id: string
+          kind: string
+          month: string
+          paid: boolean
+          paid_amount: number | null
+          paid_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          due_day?: number | null
+          household_id: string
+          id?: string
+          kind: string
+          month: string
+          paid?: boolean
+          paid_amount?: number | null
+          paid_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_day?: number | null
+          household_id?: string
+          id?: string
+          kind?: string
+          month?: string
+          paid?: boolean
+          paid_amount?: number | null
+          paid_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_entries_category_id_household_id_fkey"
+            columns: ["category_id", "household_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "household_id"]
+          },
+          {
+            foreignKeyName: "budget_entries_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           archived: boolean
@@ -558,6 +625,10 @@ export type Database = {
       create_shopping_list: {
         Args: { p_copy_from?: string; p_household_id: string; p_name: string }
         Returns: string
+      }
+      fill_budget_month: {
+        Args: { p_copy_from?: string; p_household_id: string; p_month: string }
+        Returns: number
       }
       hook_require_invite: { Args: { event: Json }; Returns: Json }
       import_transactions: {

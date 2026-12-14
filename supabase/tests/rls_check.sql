@@ -194,6 +194,40 @@ begin
     r := r || E'17l. C tenta criar lista na casa: bloqueado\n';
   end;
 
+  -- Orçamento do mês
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  insert into public.budget_entries (household_id, month, kind, description, amount, due_day, paid, paid_at, paid_amount)
+  values (h, '2026-11-01', 'income', 'Salário', 5000, 5, true, now(), null),
+         (h, '2026-11-01', 'expense', 'Luz', 200, 10, true, now(), 230);
+  n := public.fill_budget_month(h, '2026-12-15', '2026-11-20');
+  r := r || format(E'17m. Copiou %s linhas pro mês seguinte; em aberto: %s; valor real copiado: %s (esperado 2, 2, 0)\n',
+    n,
+    (select count(*) from public.budget_entries where household_id = h and month = '2026-12-01' and not paid),
+    (select count(*) from public.budget_entries where household_id = h and month = '2026-12-01' and paid_amount is not null));
+  begin
+    insert into public.budget_entries (household_id, month, kind, description, amount)
+    values (h, '2026-12-05', 'expense', 'X', 10);
+    r := r || E'17n. Mês que não é dia 1º: ACEITO (FALHA)\n';
+  exception when check_violation then
+    r := r || E'17n. Mês que não é dia 1º: recusado\n';
+  end;
+  begin
+    insert into public.budget_entries (household_id, month, kind, description, amount, due_day)
+    values (h, '2026-12-01', 'expense', 'X', 10, 32);
+    r := r || E'17o. Vencimento dia 32: ACEITO (FALHA)\n';
+  exception when check_violation then
+    r := r || E'17o. Vencimento dia 32: recusado\n';
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.budget_entries where household_id = h;
+  r := r || format(E'17p. C vê linhas do orçamento da casa: %s\n', n);
+  update public.budget_entries set paid = true where household_id = h;
+  get diagnostics n = row_count;
+  r := r || format(E'17q. C marcou linhas do orçamento da casa: %s\n', n);
+  -- C não enxerga as linhas da casa: a cópia não acha nada pra copiar.
+  n := public.fill_budget_month(h, '2027-01-01', '2026-12-01');
+  r := r || format(E'17r. Linhas que C conseguiu copiar no orçamento da casa: %s\n', n);
+
   -- Conta nova só com convite (função chamada pelo Supabase Auth antes de criar a conta)
   begin
     perform public.hook_require_invite('{"user":{"email":"x@teste.dev"}}');
