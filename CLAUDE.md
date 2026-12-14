@@ -37,7 +37,7 @@ Depois: Open Finance via agregador (Pluggy, Belvo ou similar), chamado pelo back
 
 ## Usuários
 
-Só nós dois, cada um com login Google, vendo os mesmos dados da casa. Não é produto comercial e não tem outros clientes.
+Nós dois, cada um com login Google, vendo os mesmos dados da casa. Outras famílias (ex: mãe, compadre) podem usar com a casa delas, separada da nossa, depois de liberadas. Não é produto comercial.
 
 ## Stack
 
@@ -59,6 +59,7 @@ Português do Brasil, sem emoji, sem tom de bronca. Simples e fácil de usar. De
 
 - Telas novas entram como rota filha do `AppLayout` em `src/router/index.ts` e no menu em `src/layouts/navigation.ts` (`navItems` pras telas do dia a dia, que aparecem na barra de baixo do celular, no máximo 5; `secondaryNavItems` pras de ajuste, como Configurações, que viram ícone no topo do celular, ou ficam no menu da conta com `mobileHeader: false`).
 - Acesso só por convite: o Supabase recusa conta nova sem convite pendente (hook *Before User Created* → `public.hook_require_invite`, ligado no painel). Não desligar *Allow new users to sign up*, senão o convite também para de funcionar. Logado sem casa cai em `/boas-vindas`; quem foi convidado entra na casa sozinho (`stores/household.ts`).
+- Várias casas: cada família tem a sua, separada pelo `household_id`. Casa nova só com liberação (`household_passes`), dada por quem está em `app_admins` (cartão "Liberar uma casa nova" em Configurações); `create_household` gasta a liberação. Quem administra nunca vê dados de outra casa. Função nova `security definer` tem que checar a casa de quem chama.
 - Publicar: `npx vercel deploy --prod` nesta pasta. O `.vercelignore` é uma lista do que pode subir (só o código do app); arquivo novo na raiz que o build precise tem que ser liberado lá.
 - Componentes do shadcn-vue se adicionam com `npx shadcn-vue@latest add <nome>`. Cores sempre pelas variáveis do tema (`bg-primary`, `text-muted-foreground`...), nunca hex solto.
 - ApexCharts é importado sob demanda na tela que tem gráfico (`defineAsyncComponent`), nunca registrado no app inteiro (pesa ~1 MB).

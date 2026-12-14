@@ -30,8 +30,11 @@ async function handleCreate() {
     await household.create(name.value)
     // Próximo passo natural: convidar quem vai dividir a casa.
     await router.replace({ name: 'configuracoes' })
-  } catch {
-    errorMessage.value = 'Não foi possível criar a casa. Tente de novo.'
+  } catch (err) {
+    errorMessage.value =
+      (err as { hint?: string } | null)?.hint === 'not_allowed'
+        ? 'Esse e-mail ainda não foi liberado pra criar uma casa. Peça pra quem administra o NitesFinance liberar, ou entre com a conta Google que recebeu o convite.'
+        : 'Não foi possível criar a casa. Tente de novo.'
   } finally {
     saving.value = false
   }

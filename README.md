@@ -25,7 +25,9 @@ Sem o `.env` preenchido, o app abre uma tela explicando o que falta.
 5. **Endereços permitidos:** em *Authentication › URL Configuration*:
    - *Site URL:* `https://nitesfinance.vercel.app` (o endereço publicado)
    - *Redirect URLs:* `https://nitesfinance.vercel.app/**` e `http://localhost:5173/**`
-6. **Só entra quem foi convidado:** em *Authentication › Auth Hooks*, adicione o hook *Before User Created* do tipo *Postgres*, schema `public`, função `hook_require_invite`. A partir daí, o Supabase só cria conta pra e-mail com convite pendente (Configurações › Convidar alguém). Quem já tem conta continua entrando normalmente. Num projeto novo, entre com a primeira conta (quem cria a casa) antes de ligar o hook.
+6. **Só entra quem foi convidado:** em *Authentication › Auth Hooks*, adicione o hook *Before User Created* do tipo *Postgres*, schema `public`, função `hook_require_invite`. A partir daí, o Supabase só cria conta pra e-mail com convite pendente (Configurações › Convidar alguém) ou liberado pra criar uma casa nova (Configurações › Liberar uma casa nova, só pra quem administra o app). Quem já tem conta continua entrando normalmente. Num projeto novo, entre com a primeira conta (quem cria a casa) antes de ligar o hook.
+
+Outras casas: cada família tem a própria casa, isolada pelas mesmas regras de acesso. Quem administra o app (tabela `app_admins`, começa com quem criou a primeira casa) libera o e-mail; a pessoa entra com o Google, cria a casa dela na tela de boas-vindas e convida quem mora com ela. Quem administra vê só a lista de e-mails liberados, nunca os dados das outras casas. Pra dar a outra pessoa o poder de liberar casas, inclua o `user_id` dela em `app_admins` pelo SQL Editor.
 
 Não desligue *Allow new users to sign up*: isso bloquearia também quem foi convidado. Quem barra contas sem convite é o hook do passo 6.
 

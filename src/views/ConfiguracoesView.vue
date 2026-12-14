@@ -2,6 +2,7 @@
 import { Check, Copy, Mail, UserPlus } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 
+import HouseholdPassesCard from '@/components/settings/HouseholdPassesCard.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { formatTimestampDate } from '@/lib/format'
 import { initials } from '@/lib/initials'
 import { supabase } from '@/lib/supabase'
+import { fetchIsAppAdmin } from '@/services/household-passes'
 import { useAuthStore } from '@/stores/auth'
 import { useHouseholdStore } from '@/stores/household'
 
@@ -43,6 +45,7 @@ const inviteError = ref('')
 const inviteSuccess = ref('')
 const cancelingId = ref<string | null>(null)
 const copied = ref(false)
+const isAppAdmin = ref(false)
 
 function memberName(member: Member) {
   return member.display_name || member.email || 'Sem nome'
@@ -75,7 +78,20 @@ async function loadPeople() {
   loading.value = false
 }
 
-onMounted(loadPeople)
+onMounted(() => {
+  void loadPeople()
+  void loadAdmin()
+})
+
+async function loadAdmin() {
+  const userId = auth.user?.id
+  if (!userId) return
+  try {
+    isAppAdmin.value = await fetchIsAppAdmin(userId)
+  } catch {
+    // Sem a resposta, o cartão de liberar casas só não aparece.
+  }
+}
 
 async function handleInvite() {
   inviteError.value = ''
@@ -266,5 +282,11 @@ async function copyLink() {
         </div>
       </CardContent>
     </Card>
+
+    <HouseholdPassesCard
+      v-if="isAppAdmin && !loading && !loadError"
+      :member-emails="members.map((member) => member.email ?? '')"
+      :invite-emails="invites.map((invite) => invite.email)"
+    />
   </div>
 </template>

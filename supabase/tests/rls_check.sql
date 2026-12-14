@@ -1,7 +1,7 @@
 -- Teste das regras de acesso (RLS) do NitesFinance.
 --
 -- Simula três pessoas: A cria a casa, B é convidada, C é alguém de fora que conseguiu logar.
--- No fim, confere a regra de que só cria conta quem tem convite pendente.
+-- No fim, confere a regra de que só cria conta quem tem convite ou liberação de casa pendente.
 -- Tudo roda dentro de uma transação e é desfeito no final: o "raise exception" da última
 -- linha cancela tudo, inclusive os usuários de teste. O resultado aparece na mensagem de erro.
 -- Rodar no SQL Editor do Supabase (ou pelo conector), com o papel padrão (postgres).
@@ -11,6 +11,7 @@ declare
   a uuid := gen_random_uuid();
   b uuid := gen_random_uuid();
   c uuid := gen_random_uuid();
+  d uuid := gen_random_uuid();
   h uuid; h2 uuid; hc uuid; cat_a uuid; acc_a uuid; imp_a uuid;
   t1 uuid; t2 uuid; rule uuid;
   sl1 uuid; sl2 uuid;
@@ -21,7 +22,12 @@ begin
   insert into auth.users (id, email, email_confirmed_at, aud, role, raw_user_meta_data) values
     (a, 'a@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa A"}'),
     (b, 'b@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa B"}'),
-    (c, 'c@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa C"}');
+    (c, 'c@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa C"}'),
+    (d, 'semcasa@teste.dev', now(), 'authenticated', 'authenticated', '{"full_name":"Pessoa D"}');
+
+  -- Quem administra liberou A e C pra criar casa (num projeto com administrador, criar
+  -- casa exige liberação). D entrou mas não foi liberada.
+  insert into public.household_passes (email) values ('a@teste.dev'), ('c@teste.dev');
 
   execute 'set local role authenticated';
 
@@ -255,6 +261,27 @@ begin
   get diagnostics n = row_count;
   r := r || format(E'17w. C marcou itens da Casa: %s\n', n);
 
+  -- Casas novas só com liberação, e só quem administra libera
+  perform set_config('request.jwt.claims', json_build_object('sub', d, 'role', 'authenticated')::text, true);
+  begin
+    perform public.create_household('Casa de D');
+    r := r || E'17x. D criou uma casa sem liberação: SIM (FALHA)\n';
+  exception when others then
+    r := r || format(E'17x. D tenta criar uma casa sem liberação: bloqueado (%s)\n', sqlerrm);
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.household_passes;
+  r := r || format(E'17y. C (não administra) vê liberações: %s\n', n);
+  begin
+    insert into public.household_passes (email) values ('amigo@teste.dev');
+    r := r || E'17z. C liberou uma casa: SIM (FALHA)\n';
+  exception when insufficient_privilege then
+    r := r || E'17z. C tenta liberar uma casa: bloqueado\n';
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.app_admins;
+  r := r || format(E'17za. A (não administra) se vê como administradora: %s\n', n);
+
   -- Conta nova só com convite (função chamada pelo Supabase Auth antes de criar a conta)
   begin
     perform public.hook_require_invite('{"user":{"email":"x@teste.dev"}}');
@@ -273,6 +300,14 @@ begin
   r := r || format(E'21. Conta nova com convite pendente (e-mail com maiúsculas e espaços): %s\n',
     case when public.hook_require_invite('{"user":{"email":" D@Teste.dev "}}') = '{}'::jsonb
          then 'aceita' else 'RECUSADA (FALHA)' end);
+
+  insert into public.household_passes (email) values ('e@teste.dev');
+  r := r || format(E'22. Conta nova com liberação de casa pendente: %s\n',
+    case when public.hook_require_invite('{"user":{"email":"e@teste.dev"}}') = '{}'::jsonb
+         then 'aceita' else 'RECUSADA (FALHA)' end);
+  r := r || format(E'23. Conta nova com liberação já usada (A): %s\n',
+    case when public.hook_require_invite('{"user":{"email":"a@teste.dev"}}') ? 'error'
+         then 'recusada' else 'ACEITA (FALHA)' end);
 
   raise exception E'RESULTADO DOS TESTES (tudo desfeito):\n%', r;
 end $$;
