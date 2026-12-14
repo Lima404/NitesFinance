@@ -339,6 +339,7 @@ export type Database = {
           list_id: string
           name: string
           quantity: number
+          store: string
           unit: string
         }
         ComputedFields: never
@@ -353,6 +354,7 @@ export type Database = {
           list_id: string
           name: string
           quantity?: number
+          store?: string
           unit?: string
         }
         Update: {
@@ -366,6 +368,7 @@ export type Database = {
           list_id?: string
           name?: string
           quantity?: number
+          store?: string
           unit?: string
         }
         Relationships: [

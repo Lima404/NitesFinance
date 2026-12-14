@@ -2,15 +2,18 @@ import type { RealtimeChannel } from '@supabase/supabase-js'
 
 import {
   DEFAULT_CATEGORY,
+  DEFAULT_STORE,
+  isShoppingStore,
   isShoppingUnit,
   type KnownItem,
   type ShoppingItem,
   type ShoppingList,
+  type ShoppingStore,
   type ShoppingUnit,
 } from '@/lib/shopping'
 import { supabase } from '@/lib/supabase'
 
-const ITEM_COLUMNS = 'id, list_id, name, category, quantity, unit, checked, checked_at, created_at'
+const ITEM_COLUMNS = 'id, list_id, name, category, quantity, unit, store, checked, checked_at, created_at'
 
 interface ItemRow {
   id: string
@@ -19,6 +22,7 @@ interface ItemRow {
   category: string
   quantity: number
   unit: string
+  store: string
   checked: boolean
   checked_at: string | null
   created_at: string
@@ -32,6 +36,7 @@ function toItem(row: ItemRow): ShoppingItem {
     category: row.category,
     quantity: Number(row.quantity),
     unit: isShoppingUnit(row.unit) ? row.unit : 'un',
+    store: isShoppingStore(row.store) ? row.store : DEFAULT_STORE,
     checked: row.checked,
     checkedAt: row.checked_at,
     createdAt: row.created_at,
@@ -43,6 +48,7 @@ export interface ItemInput {
   category: string
   quantity: number
   unit: ShoppingUnit
+  store: ShoppingStore
 }
 
 /** Listas da casa, a mais nova primeiro, com quantos itens têm e quantos já estão no carrinho. */
@@ -130,6 +136,7 @@ export async function addShoppingItem(
       category: input.category.trim() || DEFAULT_CATEGORY,
       quantity: input.quantity,
       unit: input.unit,
+      store: input.store,
     })
     .select(ITEM_COLUMNS)
     .single()
@@ -145,6 +152,7 @@ export async function updateShoppingItem(id: string, input: ItemInput): Promise<
       category: input.category.trim() || DEFAULT_CATEGORY,
       quantity: input.quantity,
       unit: input.unit,
+      store: input.store,
     })
     .eq('id', id)
     .select(ITEM_COLUMNS)
@@ -174,7 +182,7 @@ export async function deleteShoppingItem(id: string): Promise<void> {
 export async function listKnownItems(householdId: string): Promise<KnownItem[]> {
   const { data, error } = await supabase
     .from('shopping_items')
-    .select('name, category, unit, quantity')
+    .select('name, category, unit, quantity, store')
     .eq('household_id', householdId)
     .order('created_at', { ascending: false })
     .limit(1000)
@@ -184,6 +192,7 @@ export async function listKnownItems(householdId: string): Promise<KnownItem[]> 
     category: row.category,
     unit: isShoppingUnit(row.unit) ? row.unit : 'un',
     quantity: Number(row.quantity),
+    store: isShoppingStore(row.store) ? row.store : DEFAULT_STORE,
   }))
 }
 

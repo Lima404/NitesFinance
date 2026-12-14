@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
+  DEFAULT_STORE,
   formatQuantityInput,
   SHOPPING_CATEGORIES,
   validateItemDraft,
@@ -25,7 +26,7 @@ const props = defineProps<{ item: ShoppingItem | null }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [item: ShoppingItem]; deleted: [id: string] }>()
 
-const draft = reactive<ItemDraft>({ name: '', quantity: '1', unit: 'un', category: 'Outros' })
+const draft = reactive<ItemDraft>({ name: '', quantity: '1', unit: 'un', category: 'Outros', store: DEFAULT_STORE })
 const errors = reactive({ name: '', quantity: '' })
 const formError = ref('')
 const saving = ref(false)
@@ -54,6 +55,7 @@ watch(open, (isOpen) => {
   draft.quantity = formatQuantityInput(props.item.quantity)
   draft.unit = props.item.unit
   draft.category = props.item.category
+  draft.store = props.item.store
   errors.name = ''
   errors.quantity = ''
   formError.value = ''
@@ -105,7 +107,7 @@ async function remove() {
     <DialogContent class="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>Editar item</DialogTitle>
-        <DialogDescription>Mude o nome, a quantidade ou a categoria.</DialogDescription>
+        <DialogDescription>Mude o nome, a quantidade, a categoria ou onde comprar.</DialogDescription>
       </DialogHeader>
 
       <form id="edit-item-form" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
@@ -114,6 +116,7 @@ async function remove() {
           v-model:quantity="draft.quantity"
           v-model:unit="draft.unit"
           v-model:category="draft.category"
+          v-model:store="draft.store"
           prefix="edit-item"
           :errors="errors"
           :extra-category="extraCategory"

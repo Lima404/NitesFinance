@@ -8,16 +8,20 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   buildKnownItems,
+  countByStore,
   DEFAULT_CATEGORY,
+  DEFAULT_STORE,
   formatQuantity,
   formatQuantityInput,
   groupByCategory,
   itemKey,
   splitByCart,
+  STORE_LABELS,
   validateItemDraft,
   type ItemDraft,
   type KnownItem,
   type ShoppingItem,
+  type ShoppingStore,
 } from '@/lib/shopping'
 import {
   addShoppingItem,
@@ -48,7 +52,24 @@ const known = shallowRef(new Map<string, KnownItem>())
 
 const pending = computed(() => splitByCart(items.value).pending)
 const inCart = computed(() => splitByCart(items.value).inCart)
-const groups = computed(() => groupByCategory(pending.value))
+/** Lugares com itens pra pegar. O filtro só aparece quando a lista usa mais de um. */
+const storeCounts = computed(() => countByStore(pending.value))
+const storeFilter = ref<ShoppingStore | 'all'>('all')
+const showStoreFilter = computed(() => storeCounts.value.length > 1)
+const mixedStores = computed(() => new Set(items.value.map((item) => item.store)).size > 1)
+const visiblePending = computed(() =>
+  storeFilter.value === 'all' || !showStoreFilter.value
+    ? pending.value
+    : pending.value.filter((item) => item.store === storeFilter.value),
+)
+const groups = computed(() => groupByCategory(visiblePending.value))
+
+// O lugar escolhido ficou sem itens (pegou tudo de lá): volta pra "Todos".
+watch(storeCounts, (counts) => {
+  if (storeFilter.value !== 'all' && !counts.some((entry) => entry.store === storeFilter.value)) {
+    storeFilter.value = 'all'
+  }
+})
 const suggestions = computed(() => [...known.value.values()])
 const pendingNames = computed(() => pending.value.map((item) => item.name))
 const progressText = computed(() => {
@@ -129,7 +150,13 @@ onBeforeUnmount(() => {
 // ---------------------------------------------------------------------------
 
 const fields = ref<InstanceType<typeof ItemFields> | null>(null)
-const draft = reactive<ItemDraft>({ name: '', quantity: '1', unit: 'un', category: DEFAULT_CATEGORY })
+const draft = reactive<ItemDraft>({
+  name: '',
+  quantity: '1',
+  unit: 'un',
+  category: DEFAULT_CATEGORY,
+  store: DEFAULT_STORE,
+})
 const draftErrors = reactive({ name: '', quantity: '' })
 const adding = ref(false)
 const addStatus = ref('')
@@ -146,6 +173,7 @@ function onNameInput() {
   if (match) {
     draft.category = match.category
     draft.unit = match.unit
+    draft.store = match.store
   }
 }
 
@@ -154,6 +182,7 @@ function onPick(item: KnownItem) {
   draftErrors.name = ''
   draft.category = item.category
   draft.unit = item.unit
+  draft.store = item.store
   draft.quantity = formatQuantityInput(item.quantity)
   document.getElementById('add-item-quantity')?.focus()
 }
@@ -176,7 +205,13 @@ async function add() {
     const item = await addShoppingItem(householdId, props.listId, value)
     if (!items.value.some((existing) => existing.id === item.id)) items.value.push(item)
     known.value = buildKnownItems([
-      { name: item.name, category: item.category, unit: item.unit, quantity: item.quantity },
+      {
+        name: item.name,
+        category: item.category,
+        unit: item.unit,
+        quantity: item.quantity,
+        store: item.store,
+      },
       ...known.value.values(),
     ])
     addStatus.value = `${item.name} entrou na lista.`
@@ -414,6 +449,7 @@ async function removeList() {
           v-model:quantity="draft.quantity"
           v-model:unit="draft.unit"
           v-model:category="draft.category"
+          v-model:store="draft.store"
           prefix="add-item"
           :errors="draftErrors"
           :suggestions="suggestions"
@@ -435,6 +471,28 @@ async function removeList() {
         <h3 id="pending-title" class="text-sm font-medium text-muted-foreground">
           Falta pegar ({{ pending.length }})
         </h3>
+        <div
+          v-if="showStoreFilter"
+          role="group"
+          aria-label="Mostrar itens de"
+          class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+        >
+          <button
+            v-for="option in [{ store: 'all' as const, count: pending.length }, ...storeCounts]"
+            :key="option.store"
+            type="button"
+            class="min-h-9 shrink-0 rounded-full border px-3 text-sm font-medium transition-colors"
+            :class="
+              storeFilter === option.store
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-card text-foreground hover:bg-muted'
+            "
+            :aria-pressed="storeFilter === option.store"
+            @click="storeFilter = option.store"
+          >
+            {{ option.store === 'all' ? 'Todos' : STORE_LABELS[option.store] }} ({{ option.count }})
+          </button>
+        </div>
         <p
           v-if="pending.length === 0"
           class="rounded-[1rem] border border-dashed border-input bg-card px-4 py-6 text-center text-sm text-muted-foreground"
@@ -459,7 +517,15 @@ async function removeList() {
                   :disabled="toggling.has(item.id)"
                   @change="toggle(item, true)"
                 />
-                <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ item.name }}</span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate text-sm font-medium">{{ item.name }}</span>
+                  <span
+                    v-if="mixedStores && storeFilter === 'all'"
+                    class="truncate text-xs text-muted-foreground"
+                  >
+                    {{ STORE_LABELS[item.store] }}
+                  </span>
+                </span>
                 <span class="shrink-0 text-sm tabular-nums text-muted-foreground">
                   {{ formatQuantity(item.quantity, item.unit) }}
                 </span>
@@ -493,8 +559,13 @@ async function removeList() {
                 :disabled="toggling.has(item.id)"
                 @change="toggle(item, false)"
               />
-              <span class="min-w-0 flex-1 truncate text-sm text-muted-foreground line-through">
-                {{ item.name }}
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate text-sm text-muted-foreground line-through">
+                  {{ item.name }}
+                </span>
+                <span v-if="mixedStores" class="truncate text-xs text-muted-foreground">
+                  {{ STORE_LABELS[item.store] }}
+                </span>
               </span>
               <span class="shrink-0 text-sm tabular-nums text-muted-foreground">
                 {{ formatQuantity(item.quantity, item.unit) }}

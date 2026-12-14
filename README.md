@@ -74,7 +74,9 @@ A tela **Feira** guarda as listas do supermercado. Cada lista (ex: uma por mês)
 
 - Tabelas `shopping_lists` e `shopping_items`; lista nova pela função `create_shopping_list`, que pode copiar os itens de outra lista (entram desmarcados).
 - Os itens estão no Realtime do Supabase: o que um marca aparece no celular do outro sem recarregar.
-- O nome do item fica sempre em maiúsculas. Enquanto digita, aparecem os itens já cadastrados em qualquer lista (sem diferenciar acento); escolher um completa nome, quantidade, unidade e categoria da última vez. Os que já estão na lista pra pegar não aparecem. Busca e seções ficam em `src/lib/shopping.ts`.
+- O nome do item fica sempre em maiúsculas. Enquanto digita, aparecem os itens já cadastrados em qualquer lista (sem diferenciar acento); escolher um completa nome, quantidade, unidade, categoria e lugar da última vez. Os que já estão na lista pra pegar não aparecem. Busca e seções ficam em `src/lib/shopping.ts`.
+- Cada item diz **onde comprar** (coluna `store`: Supermercado, Mega Kilão, Feira ou Vô). Quando a lista tem itens de mais de um lugar, aparece um filtro em cima de "Falta pegar" e o lugar embaixo do nome. Lugar novo: incluir no `check` da coluna (migração) e em `SHOPPING_STORES`/`STORE_LABELS`.
+- A quantidade aceita número ("2", "1,5"), fração ("1/4", "1 1/2") e porcentagem de uma unidade ("25%" = 1/4). Fica gravada como número com até 3 casas; frações comuns aparecem como fração ("1/4 kg").
 
 ## Publicar (Vercel)
 

@@ -6,16 +6,19 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import {
   SHOPPING_CATEGORIES,
+  SHOPPING_STORES,
   SHOPPING_UNITS,
+  STORE_LABELS,
   formatQuantity,
   suggestItems,
   UNIT_LABELS,
   type KnownItem,
   toItemName,
+  type ShoppingStore,
   type ShoppingUnit,
 } from '@/lib/shopping'
 
-/** Campos do item (nome, quantidade, unidade, seção). `prefix` deixa os ids únicos na página. */
+/** Campos do item (nome, quantidade, unidade, categoria, onde comprar). `prefix` deixa os ids únicos na página. */
 const props = defineProps<{
   prefix: string
   errors: { name: string; quantity: string }
@@ -31,6 +34,7 @@ const name = defineModel<string>('name', { required: true })
 const quantity = defineModel<string>('quantity', { required: true })
 const unit = defineModel<ShoppingUnit>('unit', { required: true })
 const category = defineModel<string>('category', { required: true })
+const store = defineModel<ShoppingStore>('store', { required: true })
 
 const emit = defineEmits<{ nameInput: []; pick: [item: KnownItem] }>()
 
@@ -84,7 +88,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function details(item: KnownItem): string {
-  return `${item.category} · ${formatQuantity(item.quantity, item.unit)}`
+  return `${item.category} · ${formatQuantity(item.quantity, item.unit)} · ${STORE_LABELS[item.store]}`
 }
 
 /** Nome do item sempre em maiúsculas enquanto digita, sem o cursor pular pro fim. */
@@ -109,8 +113,8 @@ function focusName() {
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_7.5rem_11rem]">
-    <div class="col-span-2 flex flex-col gap-2 sm:col-span-1">
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="col-span-2 flex flex-col gap-2">
       <Label :for="`${prefix}-name`">Item</Label>
       <div class="relative">
         <Input
@@ -162,9 +166,11 @@ function focusName() {
       <Input
         :id="`${prefix}-quantity`"
         v-model="quantity"
-        inputmode="decimal"
         autocomplete="off"
+        autocapitalize="off"
+        enterkeyhint="done"
         maxlength="11"
+        placeholder="1, 1/2, 25%"
         :aria-invalid="errors.quantity ? true : undefined"
         :aria-describedby="errors.quantity ? `${prefix}-quantity-error` : undefined"
       />
@@ -184,7 +190,7 @@ function focusName() {
     >
       {{ errors.quantity }}
     </p>
-    <div class="col-span-2 flex flex-col gap-2 sm:col-span-1">
+    <div class="col-span-2 flex flex-col gap-2">
       <Label :for="`${prefix}-category`">Categoria</Label>
       <NativeSelect :id="`${prefix}-category`" v-model="category" class="w-full">
         <NativeSelectOption v-if="extraCategory" :value="extraCategory">
@@ -192,6 +198,14 @@ function focusName() {
         </NativeSelectOption>
         <NativeSelectOption v-for="option in SHOPPING_CATEGORIES" :key="option" :value="option">
           {{ option }}
+        </NativeSelectOption>
+      </NativeSelect>
+    </div>
+    <div class="col-span-2 flex flex-col gap-2">
+      <Label :for="`${prefix}-store`">Onde comprar</Label>
+      <NativeSelect :id="`${prefix}-store`" v-model="store" class="w-full">
+        <NativeSelectOption v-for="option in SHOPPING_STORES" :key="option" :value="option">
+          {{ STORE_LABELS[option] }}
         </NativeSelectOption>
       </NativeSelect>
     </div>
